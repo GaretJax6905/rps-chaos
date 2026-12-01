@@ -173,10 +173,12 @@ and password → other devices are signed out.
 - **Not run locally:** real-browser tests, including the new
   `tests/e2e/test_account.py` (Chromium could not be installed in that
   environment). They run in GitHub Actions on the pull request.
-- **Still planned:** saved runs on the *live* demo do not survive a Render redeploy
-  or restart on the free plan (the SQLite file is not kept). Locally and within one
-  deploy they persist. Fix under consideration: Render Postgres vs. a persistent
-  disk vs. documenting local-only persistence.
+- **Live persistence (decided):** the free plan wiped the SQLite file on every
+  redeploy or restart. `render.yaml` now puts the service on the Starter plan with a
+  1 GB persistent disk at `/var/data` (`DATABASE_PATH=/var/data/rps_chaos.db`).
+  Chosen over Render Postgres because the free database expires and the code would
+  need a second SQL dialect. **Still to test on the live site:** sign up, finish a
+  run, trigger a redeploy, sign in again and confirm the run is still there.
 
 ### Presentation
 
@@ -199,7 +201,7 @@ the dashboard. Fastest path to play; tradeoff is less up-front spectacle.
 
 - Career research / portfolio: https://github.com/GaretJax6905/portfolio
 - Peer review: _TODO: link Mo's GitHub Issue, the fix, and the re-check._
-- **Next:** Review 4: decide live persistence, peer-review fix, hand-off notes.
+- **Next:** Review 4: peer-review fix, hand-off notes.
 
 ## 4 · Improve and hand off
 

@@ -96,7 +96,7 @@ Open http://127.0.0.1:5050. Use `PORT=5051 .venv/bin/python run.py` if 5050 is b
 
 `127.0.0.1` only works on your own computer. Three ways to share:
 
-1. **Public site (any distance, no laptop needed): Render.** This repo has a `render.yaml`. In Render, choose **New → Blueprint**, connect this GitHub repo, and apply. You get a URL like `https://rps-chaos.onrender.com`. The free plan sleeps after ~15 idle minutes (the first visit then takes ~30–60 s) and restarts clear any open online rooms.
+1. **Public site (any distance, no laptop needed): Render.** This repo has a `render.yaml`. In Render, choose **New → Blueprint**, connect this GitHub repo, and apply. You get a URL like `https://rps-chaos.onrender.com`. It runs on the Starter plan with a 1 GB persistent disk so saved accounts and runs survive redeploys (the free plan would wipe them); restarts still clear any open online rooms.
 2. **Temporary public link (any distance, laptop must stay on): Cloudflare quick tunnel.** With the game running, in a second terminal:
 
    ```sh
