@@ -18,7 +18,7 @@
   working, unscored); hosted database on Render; public leaderboard; password
   recovery; email.
 - **Repository:** https://github.com/GaretJax6905/rps-chaos · demo:
-  https://rps-chaos.onrender.com (current version, no accounts yet).
+  https://rps-chaos.onrender.com (accounts live from Review 2).
 - **Stage:** Review 1 · Plan. Checks run: existing unit/integration suite, 115 passed
   locally on Nov 5, 2026 (e2e browser tests not run for this plan). No account,
   persistence or account-browser checks exist yet.
@@ -120,11 +120,86 @@ Flask routes (app.py) ──► auth: Flask-Login current_user, CSRF
 
 ## 2 · First working slice
 
-_Not started._
+Shipped in PR #6 (merged Nov 20, 2026).
+
+- **Built:** `/register`, `/login`, `/logout`; a finished Boss Ladder run is saved by
+  the server from its own session state; private `/dashboard` and `/api/results`.
+- **Decision changed from the plan:** a small `accounts.py` module over Python's
+  `sqlite3` plus Flask's signed session, instead of Flask-SQLAlchemy + Flask-Login.
+  Fewer dependencies, and the module already acts as the planned repository boundary.
+- **Checks run (`tests/test_accounts.py`):** duplicate email, wrong password, hash
+  only stored, saved once + reopen, survives restart, client cannot send its own
+  score, signed-out runs not saved, players only see their own runs, empty state.
 
 ## 3 · Integrated build
 
-_Not started._
+**One journey:** sign up → finish a Boss Ladder run → the server saves it once →
+sign out → sign in again and find it on the private dashboard → change display name
+and password → other devices are signed out.
+
+- **App:** https://rps-chaos.onrender.com · **Repo:** https://github.com/GaretJax6905/rps-chaos
+- **Change:** branch `review-3-account-maintenance` (pull request linked from here
+  once opened).
+
+### What was built
+
+- `/account` page (linked from the dashboard): change display name; change password
+  only after entering the current one.
+- `users.session_version` is copied into the login session. A password change bumps
+  it, so every *other* signed-in session no longer matches and is treated as signed
+  out (the device that made the change stays signed in). Older databases gain the
+  column on startup.
+- A stale session can no longer save a finished run to the account.
+- CSRF protection on every HTML form (register, sign in, sign out, account) with a
+  per-session token, no new dependency. JSON game calls are not affected.
+
+### Required checks and what happened
+
+| Check | What happened | How it was checked |
+|---|---|---|
+| Wrong password | Sign-in shows "Wrong email or password" (401). On `/account`, a wrong *current* password is refused (400) and the old password still works afterward. | `test_accounts.py`, `test_account_maintenance.py` |
+| Second user's access | Account B sees none of A's runs. B's `/account` only changes B. Pointing a session at A's user id without A's session version gets 401. | `test_players_only_see_their_own_runs`, `test_second_user_cannot_change_first_users_account`, `test_editing_the_session_user_id_is_not_enough` |
+| Expired session | After a password change on device 1, device 2 gets a redirect on `/dashboard`, 401 on `/api/results`, and its finished run is **not** saved. | `test_other_device_is_signed_out_after_password_change`, `test_stale_session_cannot_save_a_run` |
+| Repeated save of the same result | Re-sending the finishing move returns `saved` false/none and the run count stays 1 (UNIQUE `user_id, run_id`). | `test_repeated_finish_request_saves_once`, `test_finished_run_is_saved_once_and_reopens` |
+| Forged form post | A form post without the page's token is refused (400); the real token works. | `test_form_post_without_csrf_token_is_rejected`, `test_form_post_with_page_token_is_accepted` |
+
+### Labeled: checked vs. still to test
+
+- **Checked (Dec 1, 2026, local):** `python check.py --fast` → Black PASS, Pylint
+  PASS, **140 non-browser tests passed** (16 new in
+  `tests/test_account_maintenance.py`). A scripted run through every form with the
+  CSRF check on (register → rename → change password → sign out → sign in with the
+  new password; sign out without a token → 400).
+- **Not run locally:** real-browser tests, including the new
+  `tests/e2e/test_account.py` (Chromium could not be installed in that
+  environment). They run in GitHub Actions on the pull request.
+- **Still planned:** saved runs on the *live* demo do not survive a Render redeploy
+  or restart on the free plan (the SQLite file is not kept). Locally and within one
+  deploy they persist. Fix under consideration: Render Postgres vs. a persistent
+  disk vs. documenting local-only persistence.
+
+### Presentation
+
+Kept choice (2) from the plan: the home page goes straight into the duel, with
+"My runs · Sign in" links at the top; ladder progress and account settings live on
+the dashboard. Fastest path to play; tradeoff is less up-front spectacle.
+
+### Experiments: outcome
+
+- **AI coding experiment** (prediction: the agent would miss duplicate-save
+  protection and signing out other sessions): _TODO (Tom): record what you saw:
+  which of the two checks the agent's code passed on its first try, and what you
+  changed._
+- **Pattern experiment** (routes vs. repository): only the repository side was
+  built (`accounts.py`). The side-by-side comparison was **not run**. _TODO (Tom):
+  your conclusion or "deferred to Review 4"._
+- **LLM boss taunts:** _TODO (Tom): tried / not tried, and result._
+
+### Links
+
+- Career research / portfolio: https://github.com/GaretJax6905/portfolio
+- Peer review: _TODO: link Mo's GitHub Issue, the fix, and the re-check._
+- **Next:** Review 4: decide live persistence, peer-review fix, hand-off notes.
 
 ## 4 · Improve and hand off
 
