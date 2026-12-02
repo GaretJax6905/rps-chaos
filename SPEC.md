@@ -138,8 +138,8 @@ sign out → sign in again and find it on the private dashboard → change displ
 and password → other devices are signed out.
 
 - **App:** https://rps-chaos.onrender.com · **Repo:** https://github.com/GaretJax6905/rps-chaos
-- **Change:** branch `review-3-account-maintenance` (pull request linked from here
-  once opened).
+- **Change:** [PR #7](https://github.com/GaretJax6905/rps-chaos/pull/7):
+  what changed, what was checked, and what's next.
 
 ### What was built
 
@@ -170,15 +170,18 @@ and password → other devices are signed out.
   `tests/test_account_maintenance.py`). A scripted run through every form with the
   CSRF check on (register → rename → change password → sign out → sign in with the
   new password; sign out without a token → 400).
-- **Not run locally:** real-browser tests, including the new
-  `tests/e2e/test_account.py` (Chromium could not be installed in that
-  environment). They run in GitHub Actions on the pull request.
+- **Real-browser tests:** not runnable locally (Chromium could not be installed),
+  so they ran in GitHub Actions on PR #7: **Python checks passed**, including the
+  new `tests/e2e/test_account.py` journey with the CSRF check on.
+- **Pull request:** https://github.com/GaretJax6905/rps-chaos/pull/7 (merged Dec 1).
 - **Live persistence (decided):** the free plan wiped the SQLite file on every
   redeploy or restart. `render.yaml` now puts the service on the Starter plan with a
   1 GB persistent disk at `/var/data` (`DATABASE_PATH=/var/data/rps_chaos.db`).
   Chosen over Render Postgres because the free database expires and the code would
-  need a second SQL dialect. **Still to test on the live site:** sign up, finish a
-  run, trigger a redeploy, sign in again and confirm the run is still there.
+  need a second SQL dialect. **Checked on the live site (Dec 1, 2026):** signed
+  up, finished a Boss Ladder run (Champion, 5 bosses, score 680), closed the browser,
+  triggered a manual redeploy on Render, signed in again: the dashboard still showed
+  the run (Runs played 1).
 
 ### Presentation
 
