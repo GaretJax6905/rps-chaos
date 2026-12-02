@@ -191,20 +191,40 @@ the dashboard. Fastest path to play; tradeoff is less up-front spectacle.
 
 ### Experiments: outcome
 
-- **AI coding experiment** (prediction: the agent would miss duplicate-save
-  protection and signing out other sessions): _TODO (Tom): record what you saw:
-  which of the two checks the agent's code passed on its first try, and what you
-  changed._
-- **Pattern experiment** (routes vs. repository): only the repository side was
-  built (`accounts.py`). The side-by-side comparison was **not run**. _TODO (Tom):
-  your conclusion or "deferred to Review 4"._
-- **LLM boss taunts:** _TODO (Tom): tried / not tried, and result._
+- **AI coding experiment.** Prediction: the agent would miss (1) duplicate-save
+  protection and (2) signing out other sessions after a password change.
+  **Result: the prediction was wrong on both.** The agent's Review 2 code saved each
+  run under a UNIQUE (user_id, run_id) constraint, and its Review 3 code added
+  `session_version` so a password change signs out other devices. The tests for both
+  passed. I confirmed it by hand on the live site: signed out, reopened the site
+  in an incognito window, triggered a manual redeploy on Render, signed back in,
+  and the saved run was still on my dashboard.
+  **What I changed or caught:**
+  - The agent wrote the code and its tests in the same pass, so the tests were not
+    written independently first as I planned. I checked the key behavior myself in
+    the browser instead.
+  - The Nov 20 Review 3 branch was committed locally by the agent but never pushed,
+    so it had to be rebuilt on Dec 1. Lesson: confirm work actually landed on GitHub
+    (branch, PR, green CI) before treating it as done.
+  - The agent flagged a risk I had not planned for: Render's free plan wipes the
+    SQLite file on redeploy. I decided to move to a Starter instance with a
+    persistent disk.
+- **Pattern experiment (routes vs. repository).** Only the repository side was
+  built: `accounts.py` holds every save/read query, and the routes call it. The
+  side-by-side comparison was **not run**. Observed so far: the new Review 3 rules
+  (session version, password change) were added in `accounts.py` and tested there
+  without touching the game routes. **Planned for Review 4:** build one route the
+  other way and compare.
+- **LLM boss taunts.** **Not tried this term.** The account journey took priority.
+  The hand-written boss lines remain in place as the planned fallback, and game
+  outcomes never depended on a model.
 
 ### Links
 
 - Career research / portfolio: https://github.com/GaretJax6905/portfolio
-- Peer review: _TODO: link Mo's GitHub Issue, the fix, and the re-check._
-- **Next:** Review 4: peer-review fix, hand-off notes.
+- Peer review: **planned for Review 4**: Mo files a GitHub Issue, I fix it and
+  record the re-check here.
+- **Next:** Review 4: peer review, pattern comparison, hand-off notes.
 
 ## 4 · Improve and hand off
 
