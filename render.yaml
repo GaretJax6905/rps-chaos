@@ -1,11 +1,13 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
-# One web service on the free plan. Online rooms live in memory, so keep ONE
-# gunicorn worker (threads handle concurrent players).
+# One web service on the Starter plan with a persistent disk, so saved runs in
+# SQLite survive redeploys and restarts (the free plan's filesystem is wiped).
+# Online rooms live in memory, so keep ONE gunicorn worker (threads handle
+# concurrent players).
 services:
   - type: web
     name: rps-chaos
     runtime: python
-    plan: free
+    plan: starter
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --workers 1 --threads 8 --bind 0.0.0.0:$PORT app:app
     healthCheckPath: /
@@ -14,3 +16,9 @@ services:
         value: 3.12.7
       - key: SECRET_KEY
         generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/rps_chaos.db
+    disk:
+      name: rps-chaos-data
+      mountPath: /var/data
+      sizeGB: 1

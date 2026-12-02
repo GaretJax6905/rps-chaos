@@ -6,6 +6,7 @@ memory (see rooms.py), so run a single server process.
 
 import os
 import random
+import secrets
 import time
 import uuid
 
@@ -93,20 +94,66 @@ def _close_db(_exc):
         db.close()
 
 
+def _sign_in(user):
+    """Start a fresh login session for this user row."""
+    session.clear()
+    session["user_id"] = user["id"]
+    session["session_version"] = user["session_version"]
+
+
 def _user():
-    """The signed-in user row, or None."""
+    """The signed-in user row, or None.
+
+    A session whose version no longer matches the account (the password was
+    changed somewhere else) is cleared and treated as signed out.
+    """
     user_id = session.get("user_id")
-    return accounts.get_user(_db(), user_id) if user_id else None
+    if not user_id:
+        return None
+    user = accounts.get_user(_db(), user_id)
+    if not user or session.get("session_version") != user["session_version"]:
+        session.clear()
+        return None
+    return user
+
+
+def csrf_token():
+    """Per-session token that every HTML form posts back."""
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(32)
+    return session["csrf"]
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.before_request
+def _check_csrf():
+    """Reject form posts that did not come from one of our own pages.
+
+    JSON API calls are not covered: browsers will not send a cross-site
+    application/json POST without a CORS preflight, which this app never allows.
+    """
+    if request.method != "POST" or request.is_json:
+        return None
+    if app.config.get("TESTING") and not app.config.get("CSRF_IN_TESTS"):
+        return None
+    sent = request.form.get("csrf_token", "")
+    if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
+        return _error("This form expired. Reload the page and try again.", 400)
+    return None
 
 
 def _record_if_finished(state):
     """Save a finished Boss Ladder run for the signed-in player, once."""
     if state["endless"] or state["status"] not in ("champion", "lost"):
         return None
-    user_id = session.get("user_id")
-    if not user_id or "run_id" not in state:
+    if "run_id" not in state:
         return None
-    return accounts.save_run(_db(), user_id, state, battle.score(state))
+    user = _user()  # a signed-out or stale session saves nothing
+    if not user:
+        return None
+    return accounts.save_run(_db(), user["id"], state, battle.score(state))
 
 
 def _error(message, status=400):
@@ -262,8 +309,7 @@ def register():
         except accounts.AccountError as problem:
             error = str(problem)
         else:
-            session.clear()
-            session["user_id"] = user_id
+            _sign_in(accounts.get_user(_db(), user_id))
             return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="register", error=error), (
         400 if error else 200
@@ -279,8 +325,7 @@ def login():
             _db(), request.form.get("email", ""), request.form.get("password", "")
         )
         if user:
-            session.clear()
-            session["user_id"] = user["id"]
+            _sign_in(user)
             return redirect(url_for("dashboard"))
         error = "Wrong email or password."
     return render_template("auth.html", mode="login", error=error), (
@@ -306,6 +351,37 @@ def dashboard():
         user=user,
         summary=accounts.summary(_db(), user["id"]),
         runs=accounts.runs_for(_db(), user["id"]),
+    )
+
+
+@app.route("/account", methods=["GET", "POST"])
+def account():
+    """Change display name, or change password (current password required)."""
+    user = _user()
+    if not user:
+        return redirect(url_for("login"))
+    error = notice = None
+    if request.method == "POST":
+        try:
+            if request.form.get("action") == "password":
+                version = accounts.change_password(
+                    _db(),
+                    user["id"],
+                    request.form.get("current_password", ""),
+                    request.form.get("new_password", ""),
+                )
+                session["session_version"] = version  # keep THIS device signed in
+                notice = "Password changed. Other devices have been signed out."
+            else:
+                accounts.update_display_name(
+                    _db(), user["id"], request.form.get("display_name", "")
+                )
+                notice = "Display name saved."
+        except accounts.AccountError as problem:
+            error = str(problem)
+        user = accounts.get_user(_db(), user["id"])
+    return render_template("account.html", user=user, error=error, notice=notice), (
+        400 if error else 200
     )
 
 

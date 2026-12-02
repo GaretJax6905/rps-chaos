@@ -6,3 +6,5 @@
 .account-summary { list-style: none; padding: 0; display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .account-runs { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .account-runs th, .account-runs td { padding: 0.35rem; text-align: left; border-bottom: 1px solid #444; }
+.account-notice { color: #6bffb0; font-weight: bold; }
+.account-hint { opacity: 0.8; font-size: 0.9em; }
