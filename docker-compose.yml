@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    image: rps-chaos
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: change-me-for-local-dev
+      DATABASE_PATH: /data/rps_chaos.db
+    volumes:
+      - rps-data:/data
+    restart: unless-stopped
+
+volumes:
+  rps-data:
